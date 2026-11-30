@@ -14,16 +14,22 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 REPORT = "reports/conformance/yini-test-suite.txt"
 
 
+def git_env() -> dict[str, str]:
+    # Prevent an enclosing Git hook from redirecting operations out of tmp_path.
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    return {
+        **env,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+
+
 def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", *args],
         cwd=repo,
-        env={
-            **os.environ,
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_TERMINAL_PROMPT": "0",
-        },
+        env=git_env(),
         check=check,
         capture_output=True,
         text=True,
@@ -64,13 +70,7 @@ def publish(repo: Path, tested_sha: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(bash), "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", script],
         cwd=repo,
-        env={
-            **os.environ,
-            "GITHUB_SHA": tested_sha,
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_TERMINAL_PROMPT": "0",
-        },
+        env={**git_env(), "GITHUB_SHA": tested_sha},
         capture_output=True,
         text=True,
         timeout=30,
@@ -86,9 +86,7 @@ def publication_repo(tmp_path: Path) -> tuple[Path, Path]:
     git(remote, "init", "--bare", "--initial-branch=main")
     git(repo, "init", "--initial-branch=main")
     configure_git(repo)
-    (repo / ".gitignore").write_text(
-        "/reports/conformance/\n/build/\n", encoding="utf-8"
-    )
+    shutil.copyfile(REPO_ROOT / ".gitignore", repo / ".gitignore")
     (repo / "source.txt").write_text("Tested source.\n", encoding="utf-8")
     git(repo, "add", ".gitignore", "source.txt")
     git(repo, "commit", "-m", "Initial source")
