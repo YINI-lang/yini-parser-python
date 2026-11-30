@@ -44,3 +44,6 @@ logs
 *.log
 
 *.local
+
+# Ignore untracked conformance output; CI force-adds only its report file.
+/reports/conformance/

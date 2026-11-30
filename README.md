@@ -372,11 +372,41 @@ See [Development setup](docs/Development-Setup.md) and the
 The local tests cover the loading API, values, nested sections, strict and
 lenient rules, warnings, and error handling.
 
-The parser also passes all 542 cases in
+The parser is also checked with
 [`yini-test-suite`](https://github.com/YINI-lang/yini-test-suite) `0.4.0rc1`,
-the shared test suite for YINI Specification 1.0.0 RC7. These tests check both
-strict and lenient parsing. CI runs this pinned suite on pull requests and
-pushes to `main`, and before publishing a release.
+the shared test suite for YINI Specification 1.0.0 RC7. CI runs all suites in
+strict and lenient modes on pull requests and pushes to `main`, and before
+publishing a release. See the [current conformance report](./reports/conformance/yini-test-suite.txt)
+for the latest published results.
+
+CI runs on `main`, including manual runs, save and commit the full report,
+including failed results. Failing tests still fail CI. The report link becomes
+available after the first successful publication. Each update replaces the
+file; Git history retains older reports. Pull request runs test without
+pushing reports. Superseded runs skip publication if `main` advances before
+or during publication, so older results cannot overwrite newer ones.
+
+Publication uses the built-in `GITHUB_TOKEN` with `contents: write` permission.
+The repository's branch rules must allow GitHub Actions to push to `main`.
+Report pushes made with this token do not trigger push workflows recursively.
+
+To run the same command locally, install the parser and pinned suite, then run
+these commands from the repository root:
+
+```bash
+python -m pip install -e .
+python -m pip install yini-test-suite==0.4.0rc1
+python tools/run_conformance_tests.py
+```
+
+If you use Task, `task test-conformance` calls the same command. It displays
+stdout and stderr while replacing `reports/conformance/yini-test-suite.txt`,
+and preserves the suite's exit status. The report directory is created as
+needed. Missing, empty, or unchanged reports are not committed by CI.
+
+`/reports/conformance/` stays ignored for initially untracked local output.
+The first eligible CI run force-adds only `reports/conformance/yini-test-suite.txt`.
+After CI tracks that file, local runs can modify it despite the ignore rule.
 
 Passing these tests helps check compatibility with the specification. Test the
 configuration files your application uses as well.

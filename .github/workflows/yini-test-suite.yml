@@ -19,10 +19,15 @@ on:
 jobs:
   yini-test-suite:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          # Only keep GITHUB_TOKEN credentials for runs eligible to publish.
+          persist-credentials: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -37,7 +42,50 @@ jobs:
           python -m pip install yini-test-suite==0.4.0rc1
 
       - name: Run shared YINI test suite
-        run: >
-          python -m yini_test all
-          --all-modes
-          --adapter python ./tools/yini_parser_adapter.py --input '{input}' --mode '{mode}'
+        id: conformance
+        run: python tools/run_conformance_tests.py
+
+      - name: Commit conformance report
+        # Publish failed results too, preserving the test step's failure.
+        if: >-
+          ${{ !cancelled()
+              && github.event_name != 'pull_request'
+              && github.ref == 'refs/heads/main'
+              && (steps.conformance.outcome == 'success' || steps.conformance.outcome == 'failure') }}
+        shell: bash
+        run: |
+          report="reports/conformance/yini-test-suite.txt"
+          if [ ! -s "$report" ]; then
+            echo "No nonempty conformance report was produced."
+            exit 0
+          fi
+
+          # Publish only while main still points to the tested source commit.
+          git fetch origin main
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+            echo "Skipping report update because main has advanced."
+            exit 0
+          fi
+
+          # Force-add only this file, allowing CI to introduce the ignored report.
+          git add --force -- "$report"
+          if git diff --cached --quiet -- "$report"; then
+            echo "The conformance report is unchanged."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Exclude unrelated staged files and generated build output.
+          git commit --only -m "chore: update YINI conformance report" \
+            -m "Tested commit: $GITHUB_SHA" -- "$report"
+
+          if ! git push origin HEAD:main; then
+            # A concurrent main update makes this report obsolete.
+            git fetch origin main
+            if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+              echo "Skipping report update because main advanced during publication."
+              exit 0
+            fi
+            exit 1
+          fi

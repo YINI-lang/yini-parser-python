@@ -88,6 +88,11 @@ tasks:
     desc: Run the yini-test adapter in strict mode against a strict sample file
     cmds:
       - python tools/yini_parser_adapter.py --input sample/basic.strict.yini --mode strict
+
+  test-conformance:
+    desc: Run all shared YINI suites in both modes and replace the conformance report.
+    cmds:
+      - python tools/run_conformance_tests.py
       
   lint:
     desc: Run Ruff lint checks.
