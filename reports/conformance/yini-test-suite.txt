@@ -559,10 +559,10 @@ YINI spec: 1.0.0-RC.7
 Test suite: "all"
 
 Suite    Mode     Passed  Failed  Total  Duration
-smoke    lenient      10       0     10    907 ms
-smoke    strict       10       0     10    853 ms
-golden   lenient     280       0    280   21.11 s
-golden   strict      242       0    242   18.23 s
+smoke    lenient      10       0     10    700 ms
+smoke    strict       10       0     10    670 ms
+golden   lenient     280       0    280   16.62 s
+golden   strict      242       0    242   14.44 s
 
-Summary: 542 passed, 0 failed, 542 total, duration 41.10 s
+Summary: 542 passed, 0 failed, 542 total, duration 32.44 s
 Result:  PASS
