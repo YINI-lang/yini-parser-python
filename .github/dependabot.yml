@@ -3,6 +3,8 @@ version: 2
 
 updates:
     - package-ecosystem: pip
+      ignore:
+          - dependency-name: antlr4-python3-runtime      
       directory: /
       schedule:
           interval: monthly
